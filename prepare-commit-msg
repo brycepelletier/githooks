@@ -1,0 +1,21 @@
+#!/bin/bash
+
+readonly MSG_FILE=${1}
+readonly FILE_CONTENT="$(cat "${MSG_FILE}" | sed -E "s/^[a-z]+-[0-9]+:/\U&/g")"
+readonly REGEX="^([A-Z]+-[0-9]+:|Hotfix:|Merge) .+"
+
+# User already entered in ticket ID
+if [[ ${FILE_CONTENT} =~ ${REGEX} ]]; then
+    echo "${FILE_CONTENT}" >"${MSG_FILE}"
+    exit 0
+fi
+
+readonly BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+readonly TICKET="$(echo "${BRANCH^^}" | awk 'match($0, /[A-Z]+-[0-9]+/) {print toupper(substr($0, RSTART, 1)) substr($0, RSTART + 1, RLENGTH - 1)}')"
+
+# Unable to parse ticket ID from branch name. Exit since commit-msg hook will catch bad commits.
+if [[ -z ${TICKET} ]]; then
+    exit 0
+fi
+
+echo "${TICKET}: ${FILE_CONTENT}" >"${MSG_FILE}"

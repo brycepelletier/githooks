@@ -1,0 +1,10 @@
+#!/bin/bash
+
+readonly MSG_FILE=${1}
+readonly FILE_CONTENT="$(cat "${MSG_FILE}")"
+readonly REGEX="^([A-Z]+-[0-9]+:|Hotfix:|Merge) .+"
+
+if [[ ! ${FILE_CONTENT} =~ ${REGEX} ]]; then
+    echo "Commit message format must match regex \"${REGEX}\"" 1>&2
+    exit 1
+fi
